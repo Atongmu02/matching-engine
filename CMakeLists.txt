@@ -41,7 +41,10 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-add_executable(unit_tests tests/test_types.cpp)
+add_executable(unit_tests 
+tests/test_types.cpp 
+tests/test_price_level.cpp
+)
 target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main)
 
 include(GoogleTest)
