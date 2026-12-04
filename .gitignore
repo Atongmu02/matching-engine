@@ -1,0 +1,11 @@
+# 构建目录与编译产物
+build/
+out/
+*.o
+*.a
+*.so
+
+# vscode配置
+.vscode/
+.cache/
+compile_commands.json
