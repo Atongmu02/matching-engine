@@ -12,4 +12,6 @@ namespace me
         Quantity  quantity;           // 成交的数量
         Timestamp timestamp{0};       // 成交时间戳
     };
+
+    
 } // namespace me

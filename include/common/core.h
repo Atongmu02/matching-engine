@@ -17,7 +17,7 @@ namespace me
 
     enum class OrderType : std::uint8_t
     {
-        LIMIT = 0,  // 限价单, 指定价格，能成交就成交，剩下的进入订单簿等待
+        LIMIT = 0,  // 限价单, 指定价格，能成交就成交，剩下的进入订单簿等待，只要价格合适就一直吃
         MARKET = 1, // 市价单，不指定价格，直接吃对手盘最优价格，直到订单全完成或者对手盘耗尽
         IOC = 2,    // Immediate-Or-Cancel（能成交多少成交多少，剩余撤单）
         FOK = 3,    // Fill-Or-Kill（要么全部成交，要么全部撤单）

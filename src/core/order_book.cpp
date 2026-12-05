@@ -1,0 +1,190 @@
+#include "core/order_book.h"
+
+#include <algorithm>
+
+namespace me
+{
+    std::vector<Trade> OrderBook::AddLimitOrder(Order order) 
+    {
+        std::vector<Trade> trades;
+
+        if (order.quantity <= 0 || orders_.count(order.id) > 0)
+        {
+            return trades;
+        }
+
+        if (order.side == Side::BUY)
+        {
+            MatchBuyOrder(order, trades);
+        }
+        else if (order.side == Side::SELL)
+        {
+            MatchBuyOrder(order, trades);
+        }
+
+        if (!order.IsFilled())
+        {
+            InsertRestingOrder(order);
+        }
+
+        return trades;
+    }
+
+    void OrderBook::MatchBuyOrder(Order& incoming, std::vector<Trade>& trades)
+    {
+        while (!incoming.IsFilled() && !asks_.empty())
+        {
+            auto ask_it = asks_.begin();
+            Price best_ask_price = ask_it->first;
+
+            // 卖家的最低价低于买家的价格，交易失败
+            if (incoming.price < best_ask_price)
+            {
+                break;
+            }
+
+            PriceLevel level = ask_it->second;
+            while (!incoming.IsFilled() && !level.Empty())
+            {
+                Order* maker = level.Front();
+                Quantity trade_qty = std::min(incoming.Remaining(), maker->Remaining());
+
+                trades.push_back(Trade{
+                    maker->id,
+                    incoming.id,
+                    maker->price,
+                    trade_qty,
+                    incoming.timestamp,
+                });
+
+                incoming.filled += trade_qty;
+                maker->filled += trade_qty;
+                level.ReduceQuantity(trade_qty);
+
+                if (maker->IsFilled())
+                {
+                    level.Remove(maker);
+                    orders_.erase(maker->id);
+                }
+            }
+            
+            if (level.Empty())
+            {
+                asks_.erase(ask_it);
+            }
+        }
+    }
+
+    void OrderBook::MatchSellOrder(Order& incoming, std::vector<Trade>& trades)
+    {
+        while (!incoming.IsFilled() && !bids_.empty())
+        {
+            auto bid_it = bids_.begin();
+            Price best_bid_price = bid_it->first;
+
+            if (incoming.price > best_bid_price)
+            {
+                break;
+            }
+
+            PriceLevel level = bid_it->second;
+            while (!incoming.IsFilled() && !level.Empty())
+            {
+                Order* maker = level.Front();
+                Quantity trade_qty = std::min(incoming.Remaining(), maker->Remaining());
+
+                trades.push_back(Trade{
+                    maker->id,
+                    incoming.id,
+                    maker->price,
+                    trade_qty,
+                    incoming.timestamp,
+                });
+
+                incoming.filled += trade_qty;
+                maker->filled += trade_qty;
+                level.ReduceQuantity(trade_qty);
+
+                if (maker->IsFilled())
+                {
+                    level.Remove(maker);
+                    orders_.erase(maker->id);
+                }
+            }
+            
+            if (level.Empty())
+            {
+                bids_.erase(bid_it);
+            }
+        }
+    }
+
+    void OrderBook::InsertRestingOrder(Order order)
+    {
+        auto ptr = std::make_unique<Order>(order);
+        Order* raw_ptr = ptr.get();
+
+        if (raw_ptr->side == Side::BUY)
+        {
+            auto [it, inserted] = bids_.try_emplace(raw_ptr->price, raw_ptr->price);
+            it->second.PushBack(raw_ptr);
+        }
+        else if (raw_ptr->side == Side::SELL)
+        {
+            auto [it, inserted] = asks_.try_emplace(raw_ptr->price, raw_ptr->price);
+            it->second.PushBack(raw_ptr);
+        }
+
+        orders_.emplace(raw_ptr->id, std::move(ptr));
+    }
+
+    bool OrderBook::CancelOrder(OrderId order_id)
+    {
+        auto it = orders_.find(order_id);
+        if (it == orders_.end())
+        {
+            return false;
+        }
+
+        Order* order = it->second.get();
+
+        if (order->side == Side::BUY)
+        {
+            auto level_it = bids_.find(order->price);
+            if (level_it != bids_.end())
+            {
+                level_it->second.Remove(order);
+                if (level_it->second.Empty())
+                {
+                    bids_.erase(level_it);
+                }
+            }
+        }
+        else if (order->side == Side::SELL)
+        {
+            auto level_it = asks_.find(order->price);
+            if (level_it != asks_.end())
+            {
+                level_it->second.Remove(order);
+                if (level_it->second.Empty())
+                {
+                    asks_.erase(level_it);
+                }
+            }
+        }
+
+        orders_.erase(it);
+        return true;
+    }
+
+    [[nodiscard]] std::optional<Price> OrderBook::BestBid() const noexcept
+    {
+        if (bids_.empty()) return std::nullopt;
+        return bids_.begin()->first;
+    }
+    [[nodiscard]] std::optional<Price> OrderBook::BestAsk() const noexcept
+    {
+        if (asks_.empty()) return std::nullopt;
+        return asks_.begin()->first;
+    }
+} // namespace me

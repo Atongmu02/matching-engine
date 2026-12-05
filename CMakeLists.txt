@@ -25,11 +25,11 @@ if(ENABLE_SANITIZERS)
     )
 endif()
 
-add_library(matching_core INTERFACE)
-target_include_directories(matching_core INTERFACE
+add_library(matching_core STATIC src/core/order_book.cpp)
+target_include_directories(matching_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_link_libraries(matching_core INTERFACE project_warnings)
+target_link_libraries(matching_core PUBLIC project_warnings)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -44,6 +44,7 @@ enable_testing()
 add_executable(unit_tests 
 tests/test_types.cpp 
 tests/test_price_level.cpp
+tests/test_order_book.cpp
 )
 target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main)
 
