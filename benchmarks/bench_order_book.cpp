@@ -78,12 +78,15 @@ int main() {
     std::size_t total_trades = 0;
     auto total_start = std::chrono::steady_clock::now();
 
+    std::vector<me::Trade> trades; 
+    trades.reserve(64);
+
     for (const auto& ev : events) {
         auto t0 = std::chrono::steady_clock::now();
         if (ev.is_cancel) {
             book.CancelOrder(ev.cancel_id);
         } else {
-            auto trades = book.AddOrder(ev.order);
+            book.AddOrder(ev.order, trades);
             total_trades += trades.size();
         }
         auto t1 = std::chrono::steady_clock::now();

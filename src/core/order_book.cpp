@@ -4,6 +4,19 @@
 
 namespace me
 {
+    OrderBook::OrderBook()
+    {
+        orders_.reserve(262144);
+    }
+
+    OrderBook::~OrderBook()
+    {
+        for (auto it = orders_.begin(); it != orders_.end(); it++)
+        {
+            order_pool_.Release(it->second);
+        }
+    }
+
     bool OrderBook::CanFillCompletely(Order& incoming) const noexcept
     {
         Quantity need = incoming.Remaining();
@@ -30,35 +43,39 @@ namespace me
         return false;
     }
 
-    std::vector<Trade> OrderBook::AddOrder(Order order) 
+    void OrderBook::AddOrder(Order order, std::vector<Trade>& out_trades)
     {
-        std::vector<Trade> trades;
-
+        out_trades.clear();
         if (order.quantity <= 0 || orders_.count(order.id) > 0)
         {
-            return trades;
+            return ;
         }
 
         if (order.type == OrderType::FOK && !CanFillCompletely(order))
         {
-            return trades;
+            return ;
         }
 
 
         if (order.side == Side::BUY)
         {
-            MatchBuyOrder(order, trades, order.type == OrderType::MARKET);
+            MatchBuyOrder(order, out_trades, order.type == OrderType::MARKET);
         }
         else if (order.side == Side::SELL)
         {
-            MatchBuyOrder(order, trades, order.type == OrderType::MARKET);
+            MatchBuyOrder(order, out_trades, order.type == OrderType::MARKET);
         }
 
         if (order.type == OrderType::LIMIT && !order.IsFilled())
         {
             InsertRestingOrder(order);
         }
+    }
 
+    std::vector<Trade> OrderBook::AddOrder(Order order) 
+    {
+        std::vector<Trade> trades;
+        AddOrder(order, trades);
         return trades;
     }
 
@@ -96,6 +113,7 @@ namespace me
                 {
                     level.Remove(maker);
                     orders_.erase(maker->id);
+                    order_pool_.Release(maker);
                 }
             }
             
@@ -140,6 +158,7 @@ namespace me
                 {
                     level.Remove(maker);
                     orders_.erase(maker->id);
+                    order_pool_.Release(maker);
                 }
             }
             
@@ -152,8 +171,7 @@ namespace me
 
     void OrderBook::InsertRestingOrder(Order order)
     {
-        auto ptr = std::make_unique<Order>(order);
-        Order* raw_ptr = ptr.get();
+        Order* raw_ptr = order_pool_.Acquire(order);
 
         if (raw_ptr->side == Side::BUY)
         {
@@ -166,7 +184,7 @@ namespace me
             it->second.PushBack(raw_ptr);
         }
 
-        orders_.emplace(raw_ptr->id, std::move(ptr));
+        orders_.emplace(raw_ptr->id, raw_ptr);
     }
 
     bool OrderBook::CancelOrder(OrderId order_id)
@@ -177,7 +195,7 @@ namespace me
             return false;
         }
 
-        Order* order = it->second.get();
+        Order* order = it->second;
 
         if (order->side == Side::BUY)
         {
@@ -205,6 +223,7 @@ namespace me
         }
 
         orders_.erase(it);
+        order_pool_.Release(order);
         return true;
     }
 

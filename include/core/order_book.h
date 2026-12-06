@@ -2,6 +2,7 @@
 
 #include "core/trade.h"
 #include "core/price_level.h"
+#include "core/object_pool.h"
 
 #include <map>
 #include <unordered_map>
@@ -21,7 +22,11 @@ namespace me
     class OrderBook
     {
 public:
+        OrderBook();
+        ~OrderBook();
+
         std::vector<Trade> AddOrder(Order order); // 提交一个限价单
+        void AddOrder(Order order, std::vector<Trade>& out_trades);
         bool CancelOrder(OrderId order_id); // 按id撤销一个单子
 
         [[nodiscard]] std::optional<Price> BestBid() const noexcept;
@@ -39,6 +44,7 @@ private:
 
         std::map<Price, PriceLevel, std::greater<Price>> bids_; // 买盘
         std::map<Price, PriceLevel, std::less<Price>> asks_; // 卖盘
-        std::unordered_map<OrderId, std::unique_ptr<Order>> orders_; // 订单表，用来快速查询订单
+        std::unordered_map<OrderId, Order*> orders_; // 订单表，用来快速查询订单
+        ObjectPool<Order> order_pool_;
     };
 } // namespace me   
