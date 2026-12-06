@@ -19,8 +19,8 @@ TEST(OrderBookTest, OrderBookLogic) {
     order2.side     = me::Side::SELL;
 
     me::OrderBook order_book;
-    std::vector<me::Trade> trade_1 =  order_book.AddLimitOrder(order1);
-    std::vector<me::Trade> trade_2 = order_book.AddLimitOrder(order2);
+    std::vector<me::Trade> trade_1 =  order_book.AddOrder(order1);
+    std::vector<me::Trade> trade_2 = order_book.AddOrder(order2);
 
     // 买 100.00、卖 100.50，验证 trades.empty()、BestBid() == 10000、BestAsk() == 10050
     EXPECT_TRUE(trade_1.empty());
@@ -45,9 +45,35 @@ TEST(OrderBookTest, OrderBookLogic) {
     order4.filled   = 0;
     order4.side     = me::Side::BUY;
     
-    std::vector<me::Trade> trade_3 =  order_book.AddLimitOrder(order3);
-    std::vector<me::Trade> trade_4 = order_book.AddLimitOrder(order4);
+    std::vector<me::Trade> trade_3 =  order_book.AddOrder(order3);
+    std::vector<me::Trade> trade_4 = order_book.AddOrder(order4);
 
     EXPECT_TRUE(trade_3.empty());
     EXPECT_FALSE(trade_4.empty());
+}
+
+TEST(OrderBookTest, OrderTypeLogic) {
+    me::Order order1{};
+    order1.id       = 1001;
+    order1.price    = 10000;  // 100.50
+    order1.quantity = 100;
+    order1.filled   = 0;
+    order1.side     = me::Side::BUY;
+
+    me::Order order2{};
+    order2.id       = 1002;
+    order2.price    = 10050;  // 100.50
+    order2.quantity = 10000;
+    order2.filled   = 0;
+    order2.side     = me::Side::SELL;
+
+    me::OrderBook order_book;
+    std::vector<me::Trade> trade_1 =  order_book.AddOrder(order1);
+    std::vector<me::Trade> trade_2 = order_book.AddOrder(order2);
+
+    int depth_ask = order_book.GetAskDepth(1).size();
+    int depth_bid = order_book.GetBidDepth(1).size();
+
+    EXPECT_EQ(depth_ask, 1);
+    EXPECT_EQ(depth_bid, 1);
 }

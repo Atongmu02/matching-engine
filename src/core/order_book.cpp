@@ -4,7 +4,33 @@
 
 namespace me
 {
-    std::vector<Trade> OrderBook::AddLimitOrder(Order order) 
+    bool OrderBook::CanFillCompletely(Order& incoming) const noexcept
+    {
+        Quantity need = incoming.Remaining();
+        Quantity sum = 0;
+        if (incoming.side == Side::BUY)
+        {
+            for (const auto& [price, level]: asks_)
+            {
+                if (incoming.price < price) break;
+                sum += level.TotalQuantity();
+                if (sum >= need) return true;
+            }
+        }
+        else if (incoming.side == Side::BUY)
+        {
+            for (const auto& [price, level]: bids_)
+            {
+                if (incoming.price < price) break;
+                sum += level.TotalQuantity();
+                if (sum >= need) return true;
+            }
+        }
+
+        return false;
+    }
+
+    std::vector<Trade> OrderBook::AddOrder(Order order) 
     {
         std::vector<Trade> trades;
 
@@ -13,16 +39,22 @@ namespace me
             return trades;
         }
 
+        if (order.type == OrderType::FOK && !CanFillCompletely(order))
+        {
+            return trades;
+        }
+
+
         if (order.side == Side::BUY)
         {
-            MatchBuyOrder(order, trades);
+            MatchBuyOrder(order, trades, order.type == OrderType::MARKET);
         }
         else if (order.side == Side::SELL)
         {
-            MatchBuyOrder(order, trades);
+            MatchBuyOrder(order, trades, order.type == OrderType::MARKET);
         }
 
-        if (!order.IsFilled())
+        if (order.type == OrderType::LIMIT && !order.IsFilled())
         {
             InsertRestingOrder(order);
         }
@@ -30,15 +62,14 @@ namespace me
         return trades;
     }
 
-    void OrderBook::MatchBuyOrder(Order& incoming, std::vector<Trade>& trades)
+    void OrderBook::MatchBuyOrder(Order& incoming, std::vector<Trade>& trades, bool is_market) // 买家进场
     {
         while (!incoming.IsFilled() && !asks_.empty())
         {
             auto ask_it = asks_.begin();
             Price best_ask_price = ask_it->first;
 
-            // 卖家的最低价低于买家的价格，交易失败
-            if (incoming.price < best_ask_price)
+            if (!is_market && incoming.price < best_ask_price)
             {
                 break;
             }
@@ -75,14 +106,14 @@ namespace me
         }
     }
 
-    void OrderBook::MatchSellOrder(Order& incoming, std::vector<Trade>& trades)
+    void OrderBook::MatchSellOrder(Order& incoming, std::vector<Trade>& trades, bool is_market) // 卖家进场
     {
         while (!incoming.IsFilled() && !bids_.empty())
         {
             auto bid_it = bids_.begin();
             Price best_bid_price = bid_it->first;
 
-            if (incoming.price > best_bid_price)
+            if (!is_market && incoming.price > best_bid_price)
             {
                 break;
             }
@@ -187,4 +218,29 @@ namespace me
         if (asks_.empty()) return std::nullopt;
         return asks_.begin()->first;
     }
-} // namespace me
+    std::vector<DepthLevel> OrderBook::GetBidDepth(std::size_t max_levels) const 
+    {
+        std::vector<DepthLevel> depth;
+        depth.reserve(std::min(max_levels, bids_.size()));
+
+        for (const auto& [price, level] : bids_) 
+        {
+            if (depth.size() >= max_levels) break;
+            depth.push_back(DepthLevel{price, level.TotalQuantity(), level.OrderCount()});
+        }
+        return depth;
+    }
+
+    std::vector<DepthLevel> OrderBook::GetAskDepth(std::size_t max_levels) const 
+    {
+        std::vector<DepthLevel> depth;
+        depth.reserve(std::min(max_levels, asks_.size()));
+
+        for (const auto& [price, level] : asks_) 
+        {
+            if (depth.size() >= max_levels) break;
+            depth.push_back(DepthLevel{price, level.TotalQuantity(), level.OrderCount()});
+        }
+        return depth;
+    }
+}  // namespace me
