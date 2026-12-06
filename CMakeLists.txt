@@ -50,3 +50,6 @@ target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main)
 
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
+
+add_executable(bench_order_book benchmarks/bench_order_book.cpp)
+target_link_libraries(bench_order_book PRIVATE matching_core)
