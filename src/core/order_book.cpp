@@ -4,17 +4,12 @@
 
 namespace me
 {
-    OrderBook::OrderBook()
-    {
-        orders_.reserve(262144);
-    }
-
     OrderBook::~OrderBook()
     {
-        for (auto it = orders_.begin(); it != orders_.end(); it++)
+        orders_.ForEach([this](OrderId , Order* order)
         {
-            order_pool_.Release(it->second);
-        }
+            order_pool_.Release(order);
+        });
     }
 
     bool OrderBook::CanFillCompletely(Order& incoming) const noexcept
@@ -46,7 +41,7 @@ namespace me
     void OrderBook::AddOrder(Order order, std::vector<Trade>& out_trades)
     {
         out_trades.clear();
-        if (order.quantity <= 0 || orders_.count(order.id) > 0)
+        if (order.quantity <= 0 || orders_.Contains(order.id))
         {
             return ;
         }
@@ -112,7 +107,7 @@ namespace me
                 if (maker->IsFilled())
                 {
                     level.Remove(maker);
-                    orders_.erase(maker->id);
+                    orders_.Erase(maker->id);
                     order_pool_.Release(maker);
                 }
             }
@@ -157,7 +152,7 @@ namespace me
                 if (maker->IsFilled())
                 {
                     level.Remove(maker);
-                    orders_.erase(maker->id);
+                    orders_.Erase(maker->id);
                     order_pool_.Release(maker);
                 }
             }
@@ -184,18 +179,17 @@ namespace me
             it->second.PushBack(raw_ptr);
         }
 
-        orders_.emplace(raw_ptr->id, raw_ptr);
+        orders_.Insert(raw_ptr->id, raw_ptr);
     }
 
     bool OrderBook::CancelOrder(OrderId order_id)
     {
-        auto it = orders_.find(order_id);
-        if (it == orders_.end())
+        if (!orders_.Contains(order_id))
         {
             return false;
         }
 
-        Order* order = it->second;
+        Order* order = *orders_.Find(order_id);
 
         if (order->side == Side::BUY)
         {
@@ -222,7 +216,7 @@ namespace me
             }
         }
 
-        orders_.erase(it);
+        orders_.Erase(order_id);
         order_pool_.Release(order);
         return true;
     }

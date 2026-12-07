@@ -3,7 +3,7 @@
 #include "core/trade.h"
 #include "core/price_level.h"
 #include "core/object_pool.h"
-
+#include "common/flat_hash_map.h"
 #include <map>
 #include <unordered_map>
 #include <vector>
@@ -22,7 +22,7 @@ namespace me
     class OrderBook
     {
 public:
-        OrderBook();
+        OrderBook() = default;
         ~OrderBook();
 
         std::vector<Trade> AddOrder(Order order); // 提交一个限价单
@@ -31,7 +31,7 @@ public:
 
         [[nodiscard]] std::optional<Price> BestBid() const noexcept;
         [[nodiscard]] std::optional<Price> BestAsk() const noexcept;
-        [[nodiscard]] std::size_t OrderCount() const noexcept { return orders_.size(); }
+        [[nodiscard]] std::size_t OrderCount() const noexcept { return orders_.Size(); }
 
         [[nodiscard]] std::vector<DepthLevel> GetBidDepth(std::size_t max_levels) const;
         [[nodiscard]] std::vector<DepthLevel> GetAskDepth(std::size_t max_levels) const;
@@ -44,7 +44,7 @@ private:
 
         std::map<Price, PriceLevel, std::greater<Price>> bids_; // 买盘
         std::map<Price, PriceLevel, std::less<Price>> asks_; // 卖盘
-        std::unordered_map<OrderId, Order*> orders_; // 订单表，用来快速查询订单
+        me::FlatHashMap<OrderId, Order*> orders_ { 1 << 19 }; // 订单表，用来快速查询订单
         ObjectPool<Order> order_pool_;
     };
 } // namespace me   
