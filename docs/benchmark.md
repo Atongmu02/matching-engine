@@ -4,4 +4,4 @@
 |-----|-----|-----|--------|--------|-------|--------|--------|
 |v1.0|map:实现订单簿<br>unordered_map + unique_ptr:实现订单查询表|486万|110ns|370ns|721ns|1934ns|高频的new/delete会造成内存碎片，部分stl容器的扩容与节点分配也会导致延迟|
 |v1.5|ObjectPool + 零分配 Trade 复用|570万|80ns|300ns|800ns|1650ns|使用对象池虽然干掉了智能指针频繁的new与delete，但是订单查询表本身的emplace所带来的new/delete并没有消除|
-|v2.0|手写 FlatHashMap（开放寻址 + 后移删除）|536万|139ns|248ns|436ns|654ns|使用对象池虽然干掉了智能指针频繁的new与delete，但是订单查询表本身的emplace所带来的new/delete并没有消除|
+|v2.0|手写 FlatHashMap（开放寻址 + 后移删除）|536万|139ns|248ns|436ns|654ns||

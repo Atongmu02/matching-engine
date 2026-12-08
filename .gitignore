@@ -1,6 +1,7 @@
 # 构建目录与编译产物
 build-release/
 build/
+build-tsan/
 out/
 *.o
 *.a

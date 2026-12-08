@@ -41,12 +41,15 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
+find_package(Threads REQUIRED)
+
 add_executable(unit_tests 
 tests/test_types.cpp 
 tests/test_price_level.cpp
 tests/test_order_book.cpp
+tests/test_spsc_queue.cpp
 )
-target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main)
+target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main Threads::Threads)
 
 include(GoogleTest)
 gtest_discover_tests(unit_tests)
