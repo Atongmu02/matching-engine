@@ -4,6 +4,7 @@
 #include <atomic>
 #include <cstddef>
 #include <type_traits>
+#include <vector>
 namespace me
 {
     template<typename T, std::size_t Capacity>
@@ -16,7 +17,7 @@ namespace me
                   "T should be trivially copyable for low-latency SPSC queue");
 
 public:
-        SpscQueue() = default;
+        SpscQueue(): buffer_(Capacity){};
         SpscQueue(const SpscQueue&) = delete;
         SpscQueue& operator= (const SpscQueue&) = delete;
 
@@ -65,6 +66,6 @@ private:
 
         alignas(64) std::atomic<std::size_t> head_ {0};
         alignas(64) std::atomic<std::size_t> tail_ {0};
-        alignas(64) std::array<T, Capacity> buffer_ {};
+        alignas(64) std::vector<T> buffer_ {};
     };
 }

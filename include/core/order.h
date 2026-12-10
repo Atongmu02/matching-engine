@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../common/core.h"
 
 namespace me

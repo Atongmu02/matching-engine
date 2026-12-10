@@ -25,11 +25,16 @@ if(ENABLE_SANITIZERS)
     )
 endif()
 
-add_library(matching_core STATIC src/core/order_book.cpp)
+find_package(Threads REQUIRED)
+
+add_library(matching_core STATIC 
+src/core/order_book.cpp 
+src/core/matching_engine.cpp
+)
 target_include_directories(matching_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_link_libraries(matching_core PUBLIC project_warnings)
+target_link_libraries(matching_core PUBLIC project_warnings Threads::Threads)
 
 include(FetchContent)
 FetchContent_Declare(
@@ -41,13 +46,12 @@ FetchContent_MakeAvailable(googletest)
 
 enable_testing()
 
-find_package(Threads REQUIRED)
-
 add_executable(unit_tests 
 tests/test_types.cpp 
 tests/test_price_level.cpp
 tests/test_order_book.cpp
 tests/test_spsc_queue.cpp
+tests/test_matching_engine.cpp
 )
 target_link_libraries(unit_tests PRIVATE matching_core GTest::gtest_main Threads::Threads)
 
